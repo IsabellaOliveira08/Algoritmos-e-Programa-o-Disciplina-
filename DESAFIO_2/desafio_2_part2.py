@@ -1,6 +1,5 @@
 # -> Funções auxiliares para o sistema de biblioteca <-
 
-
 # Função para exibir o menu principal e solicitar a opção do usuário.
 def exibir_menu():
     print("\n------ MENU PRINCIPAL ------")
@@ -17,6 +16,12 @@ def exibir_menu():
     print("[11] Excluir livro")
     print("[12] Excluir usuário")
     print("[13] Visualizar matriz de movimentação")
+    print("[14] Consultar análise estatística")
+    print("[15] Consultar ranking de livros")
+    print("[16] Realizar busca recursiva")
+    print("[17] Consultar soma recursiva de empréstimos")
+    print("[18] Gerar relatório consolidado")
+    print("[0] Encerrar aplicação")
     print("[0] Sair")
 
     # Solicita a opção do usuário e valida a entrada.
@@ -26,7 +31,6 @@ def exibir_menu():
             return int(input(" -> Informe a opção desejada: "))
         except ValueError:
             print("⚠ Digite um número inteiro de 0 a 12.")
-
 
 # Função para cadastrar livros no sistema.
 def cadastrar_livros(livros):
@@ -132,7 +136,6 @@ def alterar_livro(livros):
 
     print("✔ Livro alterado com sucesso.")
 
-
 def excluir_livro(livros, emprestimos):
     """Exclui um livro sem empréstimos ativos após confirmação."""
     codigo = input("|Código do livro que deseja excluir: ").strip()
@@ -154,7 +157,6 @@ def excluir_livro(livros, emprestimos):
         print("✔ Livro excluído com sucesso.")
     else:
         print("Exclusão cancelada.")
-
 
 # Função para cadastrar usuários no sistema.
 def cadastrar_usuarios(usuarios):
@@ -194,7 +196,6 @@ def cadastrar_usuarios(usuarios):
         "Emprestimos_realizados": 0,
     }
 
-
 def alterar_usuario(usuarios):
     """Atualiza os dados de um usuário cadastrado pelo seu código."""
     codigo = input("|Código do usuário que deseja alterar: ").strip()
@@ -224,7 +225,6 @@ def alterar_usuario(usuarios):
 
     print("✔ Usuário alterado com sucesso.")
 
-
 def excluir_usuario(usuarios, emprestimos):
     """Exclui um usuário sem empréstimos ativos após confirmação."""
     codigo = input("|Código do usuário que deseja excluir: ").strip()
@@ -248,7 +248,6 @@ def excluir_usuario(usuarios, emprestimos):
     else:
         print("Exclusão cancelada.")
 
-
 # Função para buscar livros no sistema.
 def buscar_livros(livros, codigo):
     # Retorna o livro correspondente ao código informado, ou None se não encontrado.
@@ -259,7 +258,6 @@ def buscar_livros(livros, codigo):
 def buscar_usuarios(usuarios, codigo):
     # Retorna o usuário correspondente ao código informado, ou None se não encontrado.
     return usuarios.get(codigo, None)
-
 
 # Função para realizar empréstimos de livros.
 def realizar_emprestimo(livros, usuarios, emprestimos):
@@ -348,7 +346,6 @@ def realizar_emprestimo(livros, usuarios, emprestimos):
         f"por {dias_emprestimo} dias."
     )
 
-
 # Função para realizar devoluções de livros.
 def realizar_devolucao(livros, usuarios, emprestimos, devolucoes):
 
@@ -418,7 +415,6 @@ def realizar_devolucao(livros, usuarios, emprestimos, devolucoes):
         f"-> '{titulo_livro}' foi devolvido por {nome_usuario}."
     )
 
-
 # Função para consultar a situação de um livro.
 def consultar_livros(livros):
 
@@ -452,7 +448,6 @@ def consultar_livros(livros):
     print(f"Exemplares disponíveis: {disponiveis}")
     print(f"Exemplares emprestados: {emprestados}")
 
-
 # Função para consultar o resumo da biblioteca.
 def resumo_biblioteca(livros, usuarios, emprestimos):
     # Calcula o total de livros, usuários, empréstimos ativos, exemplares disponíveis e exemplares emprestados.
@@ -473,6 +468,71 @@ def resumo_biblioteca(livros, usuarios, emprestimos):
     print(f"|Exemplares disponíveis: {total_disponiveis}")
     print(f"|Exemplares emprestados: {total_emprestimos}")
 
+def somar_emprestimos_recursivo(quantidades, indice=0):
+    # Caso-base: todos os valores já foram percorridos.
+    if indice == len(quantidades):
+        return 0
+
+    # Chamada recursiva: soma os valores a partir da próxima posição.
+    soma_restante = somar_emprestimos_recursivo(quantidades, indice + 1)
+
+    # Retorno acumulado: soma o valor atual ao restante.
+    return quantidades[indice] + soma_restante
+
+def analisar_estatisticas(livros, usuarios, emprestimos, devolucoes):
+    por_livro = dict.fromkeys(livros, 0)
+    por_usuario = dict.fromkeys(usuarios, 0)
+
+    for registro in emprestimos + devolucoes:
+        codigo_livro = registro["codigo_livro"]
+        codigo_usuario = registro["codigo_usuario"]
+
+        if codigo_livro in por_livro:
+            por_livro[codigo_livro] += 1
+
+        if codigo_usuario in por_usuario:
+            por_usuario[codigo_usuario] += 1
+
+    total_emprestimos = len(emprestimos) + len(devolucoes)
+    total_por_usuario = somar_emprestimos_recursivo(list(por_usuario.values()))
+    total_por_livro = somar_emprestimos_recursivo(list(por_livro.values()))
+
+    media_usuario = total_por_usuario / len(usuarios) if usuarios else 0
+    media_livro = total_por_livro / len(livros) if livros else 0
+
+    total_exemplares = sum(livro["quantidade"] for livro in livros.values())
+    disponiveis = sum(livro["disponiveis"] for livro in livros.values())
+    emprestados = total_exemplares - disponiveis
+
+    percentual_disponiveis = disponiveis / total_exemplares * 100 if total_exemplares else 0
+    percentual_emprestados = emprestados / total_exemplares * 100 if total_exemplares else 0
+
+    print("\n------ ANÁLISE ESTATÍSTICA ------")
+    print(f"|Total de empréstimos realizados: {total_emprestimos}")
+    print(f"|Média de empréstimos por usuário: {media_usuario:.2f}")
+    print(f"|Média de empréstimos por livro: {media_livro:.2f}")
+
+    livros_emprestados = {
+        codigo: total for codigo, total in por_livro.items() if total > 0
+    }
+
+    if livros_emprestados:
+        mais = max(livros_emprestados, key=livros_emprestados.get)
+        menos = min(livros_emprestados, key=livros_emprestados.get)
+        print(f"|Livro mais emprestado: {livros[mais]['titulo']} ({por_livro[mais]})")
+        print(f"|Livro menos emprestado: {livros[menos]['titulo']} ({por_livro[menos]})")
+    else:
+        print("|Nenhum livro cadastrado com empréstimos registrados.")
+
+    usuario_mais = max(por_usuario, key=por_usuario.get, default=None)
+    if usuario_mais is not None and por_usuario[usuario_mais] > 0:
+        nome = usuarios[usuario_mais]["Nome Completo"]
+        print(f"|Usuário que mais realizou empréstimos: {nome} ({por_usuario[usuario_mais]})")
+    else:
+        print("|Nenhum usuário cadastrado com empréstimos registrados.")
+
+    print(f"|Percentual de exemplares disponíveis: {percentual_disponiveis:.2f}%")
+    print(f"|Percentual de exemplares emprestados: {percentual_emprestados:.2f}%")
 
 def visualizar_matriz(livros, usuarios, emprestimos, devolucoes):
     """Exibe os empréstimos por usuário e livro, com totais por linha e coluna."""
@@ -518,7 +578,157 @@ def visualizar_matriz(livros, usuarios, emprestimos, devolucoes):
     rodape.append(str(sum(totais_colunas)))
     print(" | ".join(rodape))
 
+def exibir_ranking_livros(livros, emprestimos, devolucoes):
+    totais = dict.fromkeys(livros, 0)
 
+    for registro in emprestimos + devolucoes:
+        codigo = registro["codigo_livro"]
+        if codigo in totais:
+            totais[codigo] += 1
+
+    ranking = sorted(
+        (codigo for codigo in totais if totais[codigo] > 0),
+        key=lambda codigo: (
+            -totais[codigo],
+            livros[codigo]["titulo"].casefold(),
+        ),
+    )
+
+    print("\n------ RANKING DE LIVROS MAIS EMPRESTADOS ------")
+
+    if not ranking:
+        print("Nenhum livro cadastrado possui empréstimos registrados.")
+        return
+
+    print("Posição | Código | Título | Autor | Empréstimos realizados")
+
+    def mostrar_posicao(indice):
+        if indice == len(ranking):
+            return
+
+        codigo = ranking[indice]
+        livro = livros[codigo]
+
+        print(
+            f"{indice + 1}º | {codigo} | {livro['titulo']} | "
+            f"{livro['autor']} | {totais[codigo]}"
+        )
+
+        mostrar_posicao(indice + 1)
+
+    mostrar_posicao(0)
+
+def exibir_relatorio_final(livros, usuarios, emprestimos, devolucoes):
+    por_livro = dict.fromkeys(livros, 0)
+    por_usuario = dict.fromkeys(usuarios, 0)
+
+    # O histórico inclui os empréstimos ativos e os já devolvidos.
+    for registro in emprestimos + devolucoes:
+        codigo_livro = registro["codigo_livro"]
+        codigo_usuario = registro["codigo_usuario"]
+
+        if codigo_livro in por_livro:
+            por_livro[codigo_livro] += 1
+
+        if codigo_usuario in por_usuario:
+            por_usuario[codigo_usuario] += 1
+
+    livros_por_categoria = {}
+    total_exemplares = 0
+    exemplares_emprestados = 0
+
+    for livro in livros.values():
+        categoria = livro["categoria"]
+        livros_por_categoria[categoria] = livros_por_categoria.get(categoria, 0) + 1
+
+        total_exemplares += livro["quantidade"]
+        exemplares_emprestados += livro["quantidade"] - livro["disponiveis"]
+
+    percentual_utilizacao = 0
+    if total_exemplares:
+        percentual_utilizacao = exemplares_emprestados / total_exemplares * 100
+
+    livro_mais = min(
+        por_livro,
+        key=lambda codigo: (-por_livro[codigo], livros[codigo]["titulo"].casefold()),
+        default=None,
+    )
+    usuario_mais = min(
+        por_usuario,
+        key=lambda codigo: (
+            -por_usuario[codigo],
+            usuarios[codigo]["Nome Completo"].casefold(),
+        ),
+        default=None,
+    )
+
+    print("\n------ RELATÓRIO CONSOLIDADO FINAL ------")
+    print(f"|Total de livros cadastrados: {len(livros)}")
+    print(f"|Total de usuários cadastrados: {len(usuarios)}")
+    print(f"|Total de empréstimos realizados: {len(emprestimos) + len(devolucoes)}")
+    print(f"|Total de empréstimos ativos: {len(emprestimos)}")
+    print(f"|Total de devoluções realizadas: {len(devolucoes)}")
+
+    if livro_mais is not None and por_livro[livro_mais] > 0:
+        titulo = livros[livro_mais]["titulo"]
+        print(f"|Livro mais emprestado: {titulo} ({por_livro[livro_mais]})")
+    else:
+        print("|Livro mais emprestado: nenhum livro cadastrado com empréstimos.")
+
+    if usuario_mais is not None and por_usuario[usuario_mais] > 0:
+        nome = usuarios[usuario_mais]["Nome Completo"]
+        print(f"|Usuário que mais utilizou a biblioteca: {nome} ({por_usuario[usuario_mais]})")
+    else:
+        print("|Usuário que mais utilizou a biblioteca: nenhum usuário cadastrado com empréstimos.")
+
+    if livros_por_categoria:
+        categoria_mais = min(
+            livros_por_categoria,
+            key=lambda categoria: (-livros_por_categoria[categoria], categoria.casefold()),
+        )
+        quantidade = livros_por_categoria[categoria_mais]
+        print(f"|Categoria com mais livros: {categoria_mais} ({quantidade})")
+        print("|Quantidade de livros por categoria:")
+
+        for categoria in sorted(livros_por_categoria, key=str.casefold):
+            print(f"  - {categoria}: {livros_por_categoria[categoria]}")
+    else:
+        print("|Categoria com mais livros: nenhuma categoria cadastrada.")
+        print("|Quantidade de livros por categoria: nenhuma categoria cadastrada.")
+
+    print(f"|Percentual de utilização do acervo: {percentual_utilizacao:.2f}%")
+
+def buscar_cadastro_recursivo(cadastros, codigo, indice=0):
+    if indice == len(cadastros):
+        return None
+
+    cadastro = cadastros[indice]
+
+    if cadastro["codigo"] == codigo:
+        return cadastro
+
+    return buscar_cadastro_recursivo(cadastros, codigo, indice + 1)
+
+def consultar_busca_recursiva(livros, usuarios):
+    tipo = input("|Buscar [1] Livro ou [2] Usuário: ").strip()
+
+    if tipo == "1":
+        cadastros = livros
+        campo = "titulo"
+    elif tipo == "2":
+        cadastros = usuarios
+        campo = "Nome Completo"
+    else:
+        print("⚠ Opção inválida. Digite 1 ou 2.")
+        return
+
+    codigo = input("|Código do cadastro: ").strip()
+    resultado = buscar_cadastro_recursivo(list(cadastros.values()), codigo)
+
+    if resultado is None:
+        print("⚠ Cadastro não encontrado.")
+    else:
+        print(f"✔ Encontrado: {resultado['codigo']} | {resultado[campo]}")  
 # Programa principal
 # Dicionários para armazenar livros e usuários, e listas para armazenar empréstimos e devoluções.
 
@@ -660,11 +870,29 @@ while True:
             # Solicita a visualização da matriz de movimentação, chamando a função visualizar_matriz() e passando os dicionários de livros, usuários, a lista de empréstimos e a lista de devoluções como argumentos.
             visualizar_matriz(livros, usuarios, emprestimos, devolucoes)
 
+        case 14: 
+            analisar_estatisticas(livros, usuarios, emprestimos, devolucoes)
+
+        case 15:
+            # Solicita a exibição do ranking de livros mais emprestados, chamando a função exibir_ranking_livros() e passando os dicionários de livros, empréstimos e devoluções como argumentos.
+            exibir_ranking_livros(livros, emprestimos, devolucoes)
+            
+        case 16:
+            consultar_busca_recursiva(livros, usuarios)
+
+        case 17:
+            quantidades = [len(emprestimos), len(devolucoes)]
+            total = somar_emprestimos_recursivo(quantidades)
+            print(f"Total de empréstimos e devoluções: {total}")
+
+        case 18:
+            exibir_relatorio_final(livros, usuarios, emprestimos, devolucoes)
+
         case 0:
             # Finaliza o programa, exibindo uma mensagem de encerramento e saindo do loop principal.
-            print("Finalizando programa.")
+            print("Finalizando programa...")
             break
 
         case _:
             # Caso o usuário digite uma opção inválida, exibe uma mensagem de aviso e solicita novamente a entrada.
-            print("⚠ Opção inválida. Escolha um número de 0 a 12.")
+            print("⚠ Opção inválida. Escolha um número de 0 a 18.")
